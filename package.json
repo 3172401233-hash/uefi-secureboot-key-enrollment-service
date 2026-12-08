@@ -1,0 +1,16 @@
+{
+  "name": "uefi-secureboot-key-enrollment-service",
+  "version": "1.0.0",
+  "description": "Plan and validate staged UEFI Secure Boot key enrollment and rollback without touching real UEFI variables.",
+  "type": "module",
+  "engines": {
+    "node": ">=24.16.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:discover": "node --test",
+    "acceptance": "node scripts/acceptance.mjs",
+    "demo": "node examples/evaluate.mjs"
+  },
+  "license": "UNLICENSED"
+}

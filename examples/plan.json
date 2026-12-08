@@ -1,0 +1,125 @@
+{
+  "name": "2026-h2-secure-boot-key-rotation",
+  "keys": [
+    { "id": "PK-OLD", "issuer": null },
+    { "id": "PK-NEW", "issuer": null },
+    { "id": "KEK-OLD", "issuer": "PK-OLD" },
+    { "id": "KEK-NEW", "issuer": "PK-NEW" },
+    { "id": "DB-OLD", "issuer": "KEK-OLD" },
+    { "id": "DB-NEW", "issuer": "KEK-NEW" },
+    { "id": "DB-BRIDGE", "issuer": "KEK-NEW" }
+  ],
+  "batches": [
+    {
+      "id": "B1-kek-add",
+      "phase": 1,
+      "description": "Enroll the new KEK alongside the existing one (signed by PK-OLD).",
+      "operations": [
+        {
+          "id": "op-1",
+          "target": "KEK",
+          "action": "add",
+          "key": "KEK-NEW",
+          "signedBy": "PK-OLD"
+        }
+      ]
+    },
+    {
+      "id": "B2-db-add",
+      "phase": 2,
+      "description": "Enroll the new db keys while keeping every old key trusted.",
+      "operations": [
+        {
+          "id": "op-2",
+          "target": "DB",
+          "action": "add",
+          "key": "DB-BRIDGE",
+          "signedBy": "KEK-OLD"
+        },
+        {
+          "id": "op-3",
+          "target": "DB",
+          "action": "add",
+          "key": "DB-NEW",
+          "signedBy": "KEK-NEW"
+        }
+      ]
+    },
+    {
+      "id": "B3-artifact-install",
+      "phase": 3,
+      "description": "Install DB-NEW-signed artifacts first, then revoke DB-OLD in dbx while both old and new keys remain trusted.",
+      "installArtifacts": {
+        "shim": { "id": "shim-2026", "signer": "DB-NEW", "trusted": [] },
+        "images": [
+          { "id": "grub-2.12", "signer": "DB-NEW" },
+          { "id": "kernel-6.12", "signer": "DB-NEW" }
+        ]
+      },
+      "operations": [
+        {
+          "id": "op-4",
+          "target": "DBX",
+          "action": "add",
+          "key": "DB-OLD",
+          "signedBy": "KEK-NEW"
+        }
+      ]
+    },
+    {
+      "id": "B4-db-retire",
+      "phase": 4,
+      "description": "Remove the revoked old db key from db.",
+      "operations": [
+        {
+          "id": "op-5",
+          "target": "DB",
+          "action": "remove",
+          "key": "DB-OLD",
+          "signedBy": "KEK-NEW"
+        }
+      ]
+    },
+    {
+      "id": "B5-kek-retire",
+      "phase": 5,
+      "description": "Remove the old KEK only after the new db no longer depends on it.",
+      "operations": [
+        {
+          "id": "op-6",
+          "target": "KEK",
+          "action": "remove",
+          "key": "KEK-OLD",
+          "signedBy": "PK-OLD"
+        }
+      ]
+    },
+    {
+      "id": "B6-pk-rotate",
+      "phase": 6,
+      "description": "Replace the PK last; the old PK signs the final update.",
+      "operations": [
+        {
+          "id": "op-7",
+          "target": "PK",
+          "action": "replace",
+          "key": "PK-NEW",
+          "signedBy": "PK-OLD"
+        }
+      ]
+    }
+  ],
+  "initialArtifacts": {
+    "shim": { "id": "shim-2024", "signer": "DB-OLD", "trusted": [] },
+    "images": [
+      { "id": "grub-2.06", "signer": "DB-OLD" },
+      { "id": "kernel-5.15", "signer": "DB-OLD" }
+    ]
+  },
+  "initialBundle": {
+    "pk": "PK-OLD",
+    "kek": ["KEK-OLD"],
+    "db": ["DB-OLD"],
+    "dbx": []
+  }
+}
